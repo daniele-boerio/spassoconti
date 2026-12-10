@@ -45,7 +45,12 @@
       font-size: 52px;
       font-weight: 800;
       letter-spacing: -0.04em;
-      line-height: 1;
+      // Non `line-height: 1`: su iPhone Safari disegna il cursore sull'altezza
+      // del font e non della riga, e con la riga più bassa del font il cursore
+      // finiva spostato in basso rispetto alle cifre. Con `normal` riga e font
+      // coincidono; i margini negativi riprendono lo spazio in più.
+      line-height: normal;
+      margin-block: -0.1em;
       font-variant-numeric: tabular-nums;
       text-align: right;
 

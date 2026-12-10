@@ -16,6 +16,7 @@ import {
   selectQuadrature,
 } from "../../features/conti/conto_slice";
 import { Quadratura } from "../../features/conti/interfaces";
+import { fromIsoDate } from "../../services/dates";
 
 const oggi = () => {
   const d = new Date();
@@ -52,7 +53,7 @@ export default function QuadratureSection() {
   }, [dispatch]);
 
   const dateLocale = locale === "it" ? "it-IT" : "en-US";
-  const giorno = (value: string) => new Date(value).toLocaleDateString(dateLocale);
+  const giorno = (value: string) => fromIsoDate(value).toLocaleDateString(dateLocale);
 
   const ultime = quadrature.filter((q) => q.ultima && q.differenza !== null);
   const nonTornano = ultime.filter((q) => q.differenza !== 0).length;

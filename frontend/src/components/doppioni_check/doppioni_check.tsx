@@ -10,6 +10,7 @@ import { Card, CardTitle } from "../card/card";
 import Amount from "../amount/amount";
 import Button from "../button/button";
 import "../saldi_check/saldi_check.scss";
+import { fromIsoDate } from "../../services/dates";
 
 /**
  * Movimenti uguali (stesso conto, giorno, tipo, importo e descrizione), gli
@@ -56,7 +57,7 @@ export default function DoppioniCheck() {
                   {gruppo.descrizione || gruppo.tipo}
                 </span>
                 <span className="saldi-check__meta">
-                  {new Date(gruppo.data).toLocaleDateString(dateLocale)} ·{" "}
+                  {fromIsoDate(gruppo.data).toLocaleDateString(dateLocale)} ·{" "}
                   {gruppo.transazioni.length} × <Amount value={gruppo.importo} />
                 </span>
                 <span className="saldi-check__meta">

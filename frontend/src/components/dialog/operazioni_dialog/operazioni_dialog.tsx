@@ -19,6 +19,7 @@ import {
   Investimento,
   Operazione,
 } from "../../../features/investimenti/interfaces";
+import { fromIsoDate } from "../../../services/dates";
 
 interface OperazioniDialogProps {
   visible: boolean;
@@ -80,7 +81,7 @@ export default function OperazioniDialog({
     setTipo(op.quantita < 0 ? "SELL" : "BUY");
     setQuantita(Math.abs(op.quantita).toString());
     setPrezzo(op.prezzo_unitario.toString());
-    setData(op.data ? new Date(op.data) : new Date());
+    setData(op.data ? fromIsoDate(op.data) : new Date());
   };
 
   const isValid =
@@ -150,7 +151,7 @@ export default function OperazioniDialog({
 
   const storico = investimento?.storico
     ? [...investimento.storico].sort(
-        (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
+        (a, b) => fromIsoDate(b.data).getTime() - fromIsoDate(a.data).getTime(),
       )
     : [];
 
@@ -249,7 +250,7 @@ export default function OperazioniDialog({
                       €
                     </span>
                     <span className="op-sub">
-                      {new Date(op.data).toLocaleDateString(dateLocale)} ·{" "}
+                      {fromIsoDate(op.data).toLocaleDateString(dateLocale)} ·{" "}
                       {controvalore.toLocaleString(dateLocale, {
                         minimumFractionDigits: 2,
                       })}{" "}

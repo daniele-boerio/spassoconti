@@ -40,7 +40,7 @@ import {
 } from "../../../features/categorie/api_calls";
 import SplitTransactionDialog from "../split_transaction_dialog/split_transaction_dialog";
 import RecurrenceDialog from "../recurrence_dialog/recurrence_dialog";
-import { toIsoDate } from "../../../services/dates";
+import { fromIsoDate, toIsoDate } from "../../../services/dates";
 import {
   isQueuedOffline,
   newIdempotencyKey,
@@ -138,7 +138,7 @@ export default function TransactionDialog({
         // Modalità UPDATE
         setTipo(transaction.tipo);
         setImporto(transaction.importo.toString());
-        setData(new Date(transaction.data));
+        setData(fromIsoDate(transaction.data));
         setDescrizione(transaction.descrizione || "");
         setContoId(transaction.conto_id);
         setContoDestinazioneId(transaction.conto_destinazione_id ?? null);

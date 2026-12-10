@@ -3,6 +3,7 @@ import {
   addDays,
   daysBetweenIso,
   endOfMonth,
+  fromIsoDate,
   relativeTime,
   startOfMonth,
   toIsoDate,
@@ -65,5 +66,13 @@ describe("relativeTime", () => {
   it("non si rompe su valori mancanti o illeggibili", () => {
     expect(relativeTime(null, "it", now)).toBeNull();
     expect(relativeTime("mai", "it", now)).toBeNull();
+  });
+});
+
+describe("fromIsoDate", () => {
+  it("dà la mezzanotte locale del giorno scritto, con o senza orario", () => {
+    const d = fromIsoDate("2026-12-04");
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([2026, 11, 4, 0]);
+    expect(toIsoDate(fromIsoDate("2026-12-04T00:00:00"))).toBe("2026-12-04");
   });
 });

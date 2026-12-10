@@ -18,6 +18,7 @@ import { selectContiConti } from "../../../features/conti/conto_slice";
 import { selectCategoriaCategorie } from "../../../features/categorie/categoria_slice";
 import { selectTagTags } from "../../../features/tags/tag_slice";
 import { getConti } from "../../../features/conti/api_calls";
+import { fromIsoDate } from "../../../services/dates";
 
 interface Props {
   visible: boolean;
@@ -159,7 +160,7 @@ export default function BankProposalsDialog({ visible, onHide }: Props) {
               <span className="proposal-summary__amount">{amountStr}</span>
             </div>
             <div className="proposal-summary__sub">
-              {new Date(current.data).toLocaleDateString(dateLocale)} ·{" "}
+              {fromIsoDate(current.data).toLocaleDateString(dateLocale)} ·{" "}
               {getContoName(current.conto_id)}
             </div>
           </div>
