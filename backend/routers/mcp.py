@@ -12,7 +12,8 @@ Due pezzi, entrambi qui:
    come per le sessioni dell'app.
 
 2. **Endpoint MCP** (`POST /api/mcp`, Streamable HTTP senza sessione, risposte
-   JSON) con strumenti di **sola lettura**. Ogni query filtra per l'utente del
+   JSON) con strumenti di lettura e, in `routers/mcp_scrittura.py`, di scrittura
+   (che chiamano le rotte dell'app, senza logica propria). Ogni query filtra per l'utente del
    token e scarta conti e movimenti cancellati: le regole sono le stesse dei
    router dell'app, e gli aggregati usano gli stessi helper delle statistiche
    (`importo_effettivo`, `get_calculated_amount`) così i numeri coincidono.
@@ -55,6 +56,7 @@ from models import (
 )
 from rate_limit import limiter
 from routers.statistics import get_calculated_amount
+from routers.mcp_scrittura import STRUMENTI_SCRITTURA
 from services import importo_effettivo, stato_quadrature, verifica_saldi
 
 logger = logging.getLogger(__name__)
@@ -691,6 +693,7 @@ def tool_movimenti(db: Session, user_id: int, args: dict) -> dict:
             Transazione.tipo,
             Transazione.importo,
             importo_effettivo().label("netto"),
+            Transazione.id,
             Transazione.descrizione,
             Conto.nome,
             Categoria.nome,
@@ -715,11 +718,12 @@ def tool_movimenti(db: Session, user_id: int, args: dict) -> dict:
                 "tipo": r[1],
                 "importo": _d(r[2]),
                 **({"importo_netto_rimborsi": _d(r[3])} if r[3] != r[2] else {}),
-                "descrizione": r[4],
-                "conto": r[5],
-                "categoria": r[6],
-                "sottocategoria": r[7],
-                "tag": r[8],
+                "id": r[4],
+                "descrizione": r[5],
+                "conto": r[6],
+                "categoria": r[7],
+                "sottocategoria": r[8],
+                "tag": r[9],
             }
             for r in righe
         ],
@@ -1190,8 +1194,17 @@ TOOLS: dict[str, tuple[Callable[[Session, int, dict], dict], dict]] = {
     ),
 }
 
+_LETTURA = {"readOnlyHint": True, "openWorldHint": False}
+TOOLS.update({nome: (f, d) for nome, (f, d, _) in STRUMENTI_SCRITTURA.items()})
+ANNOTAZIONI = {
+    **{nome: _LETTURA for nome in TOOLS},
+    **{nome: {**a, "openWorldHint": False} for nome, (_, _, a) in STRUMENTI_SCRITTURA.items()},
+}
+
 ISTRUZIONI = (
-    "Dati di SpassoConti, l'app di finanze personali dell'utente, in sola lettura. "
+    "Dati di SpassoConti, l'app di finanze personali dell'utente. Gli strumenti di "
+    "scrittura (crea/modifica/elimina movimento, sposta movimenti, gestisci categoria) "
+    "applicano le stesse regole dell'app; per eliminare chiedi prima conferma. "
     "Importi in euro, come stringhe con due decimali. Le date sono AAAA-MM-GG. "
     "Per categorie, tag e conti servono i nomi esatti: se non li conosci, chiama prima "
     "`categorie` (o `conti`). `totali_per_categoria` e `budget` usano le stesse regole "
@@ -1252,7 +1265,7 @@ def _gestisci(db: Session, user_id: int, msg: Any) -> Optional[dict]:
                     {
                         "name": nome,
                         **definizione,
-                        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+                        "annotations": ANNOTAZIONI[nome],
                     }
                     for nome, (_, definizione) in TOOLS.items()
                 ]
