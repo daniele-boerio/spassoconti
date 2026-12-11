@@ -308,3 +308,67 @@ def test_controllo_conti_trova_le_anomalie(api):
     esito = _tool(api, token["access_token"], "controllo_conti")
     assert esito["saldi"]["ok"] is False
     assert esito["saldi"]["discrepanze"][0]["differenza"] == "5.00"
+
+
+def test_strumenti_di_scrittura(api):
+    mario = api.registra("mario")
+    banca = api.post("/conti", json={"nome": "Banca", "saldo": 1000, "default": True}, headers=mario).json()
+    for categoria, sotto in (("Altro", "AI"), ("Abbonamenti", "Claude")):
+        cat = api.post("/categorie", json={"nome": categoria}, headers=mario).json()
+        r = api.post(f"/categorie/{cat['id']}/sottocategorie",
+                     json=[{"nome": sotto, "categoria_id": cat["id"]}], headers=mario)
+        assert r.status_code == 200, r.text
+    _, _, token = _token(api)
+    access = token["access_token"]
+
+    strumenti = {t["name"]: t for t in _rpc(api, access, "tools/list")["result"]["tools"]}
+    assert strumenti["conti"]["annotations"]["readOnlyHint"] is True
+    assert strumenti["elimina_movimento"]["annotations"]["destructiveHint"] is True
+
+    creato = _tool(api, access, "crea_movimento", importo=12.5, descrizione="OpenRouter",
+                   conto="Banca", categoria="altro", sottocategoria="ai", data="2026-11-04",
+                   chiave="pagamento-1")["creato"]
+    assert creato["data"] == "2026-11-04" and creato["sottocategoria"] == "AI"
+    # Stessa chiave: nessun doppione.
+    di_nuovo = _tool(api, access, "crea_movimento", importo=12.5, chiave="pagamento-1")["creato"]
+    assert di_nuovo["id"] == creato["id"]
+    saldo = lambda: next(c for c in _tool(api, access, "conti")["conti"] if c["nome"] == "Banca")["saldo"]
+    assert saldo() == "987.50"
+
+    mov = _tool(api, access, "movimenti", data_inizio="2026-11-01", data_fine="2026-11-30")
+    assert mov["movimenti"][0]["id"] == creato["id"]
+
+    modificato = _tool(api, access, "modifica_movimento", id=creato["id"], importo=20)["modificato"]
+    assert modificato["importo"] == "20.00" and modificato["categoria"] == "Altro"
+    assert saldo() == "980.00"
+
+    # Rinomina, sposta, elimina la voce rimasta vuota.
+    _tool(api, access, "gestisci_categoria", azione="rinomina", categoria="Abbonamenti",
+          sottocategoria="Claude", nuovo_nome="AI")
+    errore = _rpc(api, access, "tools/call", {"name": "gestisci_categoria", "arguments": {
+        "azione": "elimina", "categoria": "Altro", "sottocategoria": "AI"}})
+    assert errore["result"]["isError"]  # ha ancora un movimento
+    spostati = _tool(api, access, "sposta_movimenti", da_categoria="Altro", da_sottocategoria="AI",
+                     a_categoria="Abbonamenti", a_sottocategoria="AI")
+    assert spostati["movimenti_spostati"] == 1
+    _tool(api, access, "gestisci_categoria", azione="elimina", categoria="Altro", sottocategoria="AI")
+    nomi = {c["nome"]: c["sottocategorie"] for c in _tool(api, access, "categorie")["categorie"]}
+    assert nomi["Altro"] == [] and nomi["Abbonamenti"] == ["AI"]
+
+    _tool(api, access, "elimina_movimento", id=creato["id"])
+    assert saldo() == "1000.00"
+    assert banca["id"]
+
+
+def test_scrittura_non_tocca_un_altro_utente(api):
+    luigi = api.registra("luigi")
+    conto = api.post("/conti", json={"nome": "Di Luigi", "saldo": 50}, headers=luigi).json()
+    tx = api.post("/transazioni", json={"importo": 5, "tipo": "USCITA", "data": "2026-11-04",
+                                        "conto_id": conto["id"]}, headers=luigi).json()
+    api.registra("mario")
+    _, _, token = _token(api, "mario")
+    for nome, args in (("elimina_movimento", {"id": tx["id"]}),
+                       ("modifica_movimento", {"id": tx["id"], "importo": 1}),
+                       ("crea_movimento", {"importo": 1, "conto": "Di Luigi"})):
+        errore = _rpc(api, token["access_token"], "tools/call", {"name": nome, "arguments": args})
+        assert errore["result"]["isError"], nome

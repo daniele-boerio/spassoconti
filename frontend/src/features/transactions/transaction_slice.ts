@@ -34,6 +34,7 @@ import {
   QueuedTransaction,
   saveQueue,
 } from "./offline_queue";
+import { fromIsoDate } from "../../services/dates";
 
 const DEFAULT_SORT = ["data:desc", "lastUpdate:desc"];
 
@@ -67,8 +68,8 @@ export const mapTransaction = (tx: Transaction): Transaction => ({
 });
 
 const sortTransactions = (a: Transaction, b: Transaction) => {
-  const dateA = new Date(a.data).getTime();
-  const dateB = new Date(b.data).getTime();
+  const dateA = fromIsoDate(a.data).getTime();
+  const dateB = fromIsoDate(b.data).getTime();
   if (dateA !== dateB) return dateB - dateA;
 
   const lastUpdateA = new Date(a.lastUpdate).getTime();

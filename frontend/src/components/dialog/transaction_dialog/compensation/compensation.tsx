@@ -15,6 +15,7 @@ import Calendar from "../../../calendar/calendar";
 import { selectContiConti } from "../../../../features/conti/conto_slice";
 import { selectCategoriaCategorie } from "../../../../features/categorie/categoria_slice";
 import { selectTagTags } from "../../../../features/tags/tag_slice";
+import { fromIsoDate } from "../../../../services/dates";
 
 interface CompensationDialogProps {
   importo: string;
@@ -118,7 +119,7 @@ export default function Compensation({
   const transactionOptions = useMemo(() => {
     return transactions.map((tx) => {
       // Formattiamo la data (es. 15/04/2024)
-      const formattedDate = new Date(tx.data).toLocaleDateString("it-IT", {
+      const formattedDate = fromIsoDate(tx.data).toLocaleDateString("it-IT", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",

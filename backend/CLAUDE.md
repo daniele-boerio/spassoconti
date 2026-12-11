@@ -17,11 +17,14 @@ Alembic migrations, JWT bearer auth, APScheduler background jobs.
   `apply_filters_and_sort(query, model, filters)` helper. There is no `services/`
   package.
 - `rate_limit.py` — shared slowapi `limiter` for rate-limited endpoints.
-- `routers/mcp.py` — read-only MCP server for assistants (`POST /api/mcp`) with its own
+- `routers/mcp.py` — MCP server for assistants (`POST /api/mcp`) with its own
   stateless OAuth (HMAC-signed blobs keyed on SECRET_KEY, PKCE, tokens carry
   `token_version`); discovery at `/.well-known/oauth-*` on the root app, proxied by a
   dedicated nginx location. New tools: user-scoped, soft-delete aware, same helpers as
   `routers/statistics.py`.
+  Write tools live in `routers/mcp_scrittura.py` and only call the app's own route
+  functions (`create_transazione`, `update_transazione`, `migrate_transactions`, …):
+  never reimplement balance or taxonomy logic there.
 - `routers/integrazioni.py` — server-to-server endpoints for SpassoSpesa (the shared
   shopping list): `SPASSOSPESA_TOKEN` bearer + the user's email, 404 when the token is
   unset. Movements go through `create_transazione` itself (scoping, balance lock,

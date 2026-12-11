@@ -60,6 +60,16 @@ export function daysBetweenIso(fromIso: string, toIso: string): number {
   return Math.round((to - from) / MS_PER_DAY);
 }
 
+/**
+ * Da "AAAA-MM-GG" (anche con l'orario dietro) a una Date a mezzanotte locale.
+ * `new Date("2026-12-04")` invece la legge come mezzanotte UTC: in un fuso
+ * indietro rispetto a UTC diventa il giorno prima.
+ */
+export function fromIsoDate(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
 /** Il giorno di una data che può arrivare con o senza orario. */
 export function dayKey(value: string): string {
   return value.slice(0, 10);

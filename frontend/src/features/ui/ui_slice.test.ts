@@ -22,6 +22,7 @@ vi.hoisted(() => {
 
 import reducer, {
   dismissToast,
+  openSheet,
   pushToast,
   setTheme,
 } from "./ui_slice";
@@ -77,5 +78,31 @@ describe("ui_slice · toast", () => {
     const state = reducer(withTwo, dismissToast("a"));
 
     expect(state.toasts.map((t) => t.id)).toEqual(["b"]);
+  });
+});
+
+describe("eliminazione di un movimento", () => {
+  const deleted = (id: string) => ({
+    type: "transazioni/deleteTransaction/fulfilled",
+    payload: id,
+  });
+
+  it("chiude lo sheet di quel movimento insieme all'eliminazione", () => {
+    const open = reducer(
+      initial,
+      openSheet({ name: "transactionDetail", transactionId: "42" }),
+    );
+    expect(reducer(open, deleted("42")).sheet).toBeNull();
+  });
+
+  it("lascia aperto lo sheet di un altro movimento", () => {
+    const open = reducer(
+      initial,
+      openSheet({ name: "transactionDetail", transactionId: "7" }),
+    );
+    expect(reducer(open, deleted("42")).sheet).toEqual({
+      name: "transactionDetail",
+      transactionId: "7",
+    });
   });
 });

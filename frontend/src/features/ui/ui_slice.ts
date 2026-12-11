@@ -46,6 +46,30 @@ const uiSlice = createSlice({
       );
     },
   },
+  extraReducers: (builder) => {
+    // Eliminato il movimento, il suo sheet si chiude nello stesso momento in
+    // cui sparisce dalla lista. Prima restava aperto per un attimo: lo sheet
+    // host non lo trovava più in memoria, lo richiedeva al server per id e il
+    // server rispondeva 404 ("risorsa non trovata") su un'eliminazione riuscita.
+    // Il tipo è scritto per esteso per non importare le transazioni qui (le
+    // transazioni importano già questo slice).
+    builder.addMatcher(
+      (action): action is PayloadAction<string> =>
+        action.type === "transazioni/deleteTransaction/fulfilled",
+      (state, action) => {
+        const sheet = state.sheet;
+        if (
+          sheet &&
+          (sheet.name === "transactionDetail" ||
+            sheet.name === "newTransaction") &&
+          sheet.transactionId !== undefined &&
+          String(sheet.transactionId) === String(action.payload)
+        ) {
+          state.sheet = null;
+        }
+      },
+    );
+  },
 });
 
 export const {
