@@ -5,7 +5,7 @@
 # `httpx` è richiesto da fastapi.testclient.TestClient, usato nei test del flusso
 # di autenticazione (tests/test_auth_flow.py) per esercitare i cookie veri.
 pytest==9.2.0
-httpx==0.28.1
+httpx==0.29.0
 # Copertura: pytest -q --cov=. --cov-report=term-missing
 pytest-cov==7.1.0
 # Vulnerabilità note nelle dipendenze (lo lancia la CI): pip-audit -r requirements.txt
